@@ -85,6 +85,13 @@ export function RecordIndexHeader({ title, count, filter, search, create }: Reco
 	);
 }
 
+/** One line of "On this page". `level` indents it; `onSelect` scrolls to the heading. */
+export interface OutlineEntry {
+	label: string;
+	level: number;
+	onSelect: () => void;
+}
+
 interface RecordReaderProps {
 	index: { path: string; label: string };
 	id: string;
@@ -96,6 +103,10 @@ interface RecordReaderProps {
 	outlineKey?: string;
 	/** A decision outlines only its four named sections; documents outline all headings. */
 	outlineTitles?: readonly string[];
+	/** Outline for content the page cannot read from its own DOM, such as an HTML document in a frame. */
+	outline?: readonly OutlineEntry[];
+	/** Give the content the full height and width of the reader, for a document that scrolls by itself. */
+	fill?: boolean;
 }
 
 /** Page layout shared by documents and decisions. Outline buttons target the actual Markdown headings,
@@ -109,6 +120,8 @@ export function RecordReader({
 	properties,
 	outlineKey,
 	outlineTitles,
+	outline,
+	fill,
 }: RecordReaderProps) {
 	const { t } = useI18n();
 	const location = useLocation();
@@ -149,7 +162,21 @@ export function RecordReader({
 		observer.observe(body, { childList: true, characterData: true, subtree: true });
 		return () => observer.disconnect();
 	}, [id, outlineKey, outlineTitles]);
-	const firstLevel = headings.length ? Math.min(...headings.map((heading) => Number(heading.tagName.slice(1)))) : 1;
+	const markdownOutline: OutlineEntry[] = headings.map((heading) => ({
+		label: heading.textContent ?? "",
+		level: Number(heading.tagName.slice(1)),
+		onSelect: () => {
+			heading.tabIndex = -1;
+			heading.focus({ preventScroll: true });
+			const body = scrollBody.current;
+			if (body) {
+				// Scroll the record only. scrollIntoView() can also move the outer app header.
+				body.scrollTop += heading.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
+			}
+		},
+	}));
+	const entries = outline ?? markdownOutline;
+	const firstLevel = entries.length ? Math.min(...entries.map((entry) => entry.level)) : 1;
 
 	return (
 		<article
@@ -167,34 +194,33 @@ export function RecordReader({
 					</IconButtonLink>
 				</div>
 			</header>
-			<div ref={scrollBody} className="min-h-0 flex-1 overflow-y-auto">
-				<div className="flex flex-col gap-8 px-4 pt-7 pb-12 @md:px-8 @3xl:flex-row @3xl:items-start @3xl:gap-10">
-					<div ref={content} className="flex min-w-0 flex-col gap-3.5 @3xl:max-w-[720px] @3xl:flex-1">
+			<div ref={scrollBody} className={`min-h-0 flex-1 overflow-y-auto${fill ? " @3xl:overflow-hidden" : ""}`}>
+				<div
+					className={`flex flex-col gap-8 px-4 pt-7 pb-12 @md:px-8 @3xl:flex-row @3xl:items-start @3xl:gap-10${fill ? " @3xl:h-full @3xl:pt-5 @3xl:pb-5" : ""}`}
+				>
+					<div
+						ref={content}
+						className={`flex min-w-0 flex-col gap-3.5 @3xl:flex-1${fill ? " @3xl:h-full" : " @3xl:max-w-[720px]"}`}
+					>
 						{children}
 					</div>
 					{/* The sidebar keeps its width beside the text, so statuses such as the German "Vorgeschlagen" stay on one line. */}
-					{(headings.length > 0 || properties) && (
-						<aside className="flex min-w-0 flex-col gap-[18px] @3xl:sticky @3xl:top-7 @3xl:w-[280px] @3xl:shrink-0">
-							{headings.length > 0 && (
+					{(entries.length > 0 || properties) && (
+						<aside
+							className={`flex min-w-0 flex-col gap-[18px] @3xl:w-[280px] @3xl:shrink-0${fill ? " @3xl:max-h-full @3xl:overflow-y-auto" : " @3xl:sticky @3xl:top-7"}`}
+						>
+							{entries.length > 0 && (
 								<nav aria-label={t("common.onThisPage")} className="flex flex-col items-start gap-2.5">
 									<h3 className="section-caption">{t("common.onThisPage")}</h3>
-									{headings.map((heading, index) => (
+									{entries.map((entry, index) => (
 										<button
 											key={index}
 											type="button"
 											className="text-left text-[12.5px] leading-snug text-ink-2 hover:text-ink hover:underline focus-ring"
-											style={{ paddingInlineStart: 12 * (Number(heading.tagName.slice(1)) - firstLevel) }}
-											onClick={() => {
-												heading.tabIndex = -1;
-												heading.focus({ preventScroll: true });
-												const body = scrollBody.current;
-												if (body) {
-													// Scroll the record only. scrollIntoView() can also move the outer app header.
-													body.scrollTop += heading.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
-												}
-											}}
+											style={{ paddingInlineStart: 12 * (entry.level - firstLevel) }}
+											onClick={entry.onSelect}
 										>
-											{heading.textContent}
+											{entry.label}
 										</button>
 									))}
 								</nav>

@@ -23,7 +23,7 @@ import { documentUrlPath } from "../utils/urlHelpers";
 import type { MenuAction } from "./ActionsMenu";
 import AmbiguousIdNotice from "./AmbiguousIdNotice";
 import ChipInput from "./ChipInput";
-import HtmlEmbed from "./HtmlEmbed";
+import HtmlEmbed, { htmlOutline } from "./HtmlEmbed";
 import MarkdownEditor from "./MarkdownEditor";
 import MermaidMarkdown from "./MermaidMarkdown";
 import { EditorFailureNotice, useOpenInEditor } from "./OpenInEditor";
@@ -226,6 +226,7 @@ function DocumentSession({
 		return () => window.clearTimeout(timer);
 	}, [savedTitle]);
 
+	const htmlFrame = useRef<HTMLIFrameElement>(null);
 	const title = changes?.title ?? record?.title ?? "";
 	const trimmedTitle = title.trim();
 	const folder = record?.kind === "file" ? "" : getDocumentSubPathFromRelativePath(record?.path);
@@ -354,6 +355,9 @@ function DocumentSession({
 			if (mounted.current) setBusy(false);
 		}
 	}
+
+	const isHtml = !editing && record?.path !== undefined && isHtmlDocumentPath(record.path);
+	const htmlEntries = useMemo(() => (isHtml ? htmlOutline(content, htmlFrame) : undefined), [isHtml, content]);
 
 	const reader = { id, index: localizedAppPage(APP_PAGES.documents, t), closeLabel: t("docs.closeDoc") };
 	if (!creating && (!identity || readError)) {
@@ -514,7 +518,14 @@ function DocumentSession({
 
 	return (
 		<>
-			<RecordReader {...reader} actions={actions} outlineKey={editing ? undefined : content} properties={properties}>
+			<RecordReader
+				{...reader}
+				actions={actions}
+				outlineKey={editing ? undefined : content}
+				outline={htmlEntries}
+				fill={htmlEntries !== undefined}
+				properties={properties}
+			>
 				{archive.archiveError && (
 					<ArchiveRefusal message={archive.archiveError} onDismiss={archive.dismissArchiveError} />
 				)}
@@ -569,8 +580,8 @@ function DocumentSession({
 					label={t("docs.bodyLabel")}
 					placeholder={t("docs.bodyPlaceholder")}
 				/>
-			) : record?.path && isHtmlDocumentPath(record.path) ? (
-				<HtmlEmbed html={content} title={title} />
+			) : isHtml ? (
+				<HtmlEmbed html={content} title={title} frameRef={htmlFrame} />
 			) : (
 				<div className="record-markdown task-markdown" data-color-mode={theme} data-record-prose>
 					{content.trim() ? (
