@@ -1,5 +1,5 @@
 import { useLinkExitGuard } from "../hooks/useLinkExitGuard";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { resolveDocumentCapabilities } from "../../core/record-lifecycle";
 import type { Document, DocumentSelectorKind, DocumentUpdateInput } from "../../types";
@@ -23,7 +23,7 @@ import { documentUrlPath } from "../utils/urlHelpers";
 import type { MenuAction } from "./ActionsMenu";
 import AmbiguousIdNotice from "./AmbiguousIdNotice";
 import ChipInput from "./ChipInput";
-import HtmlEmbed, { htmlOutline } from "./HtmlEmbed";
+import HtmlEmbed, { htmlMetadata, htmlOutline } from "./HtmlEmbed";
 import MarkdownEditor from "./MarkdownEditor";
 import MermaidMarkdown from "./MermaidMarkdown";
 import { EditorFailureNotice, useOpenInEditor } from "./OpenInEditor";
@@ -358,6 +358,7 @@ function DocumentSession({
 
 	const isHtml = !editing && record?.path !== undefined && isHtmlDocumentPath(record.path);
 	const htmlEntries = useMemo(() => (isHtml ? htmlOutline(content, htmlFrame) : undefined), [isHtml, content]);
+	const htmlMeta = useMemo(() => (isHtml ? htmlMetadata(content) : []), [isHtml, content]);
 
 	const reader = { id, index: localizedAppPage(APP_PAGES.documents, t), closeLabel: t("docs.closeDoc") };
 	if (!creating && (!identity || readError)) {
@@ -508,6 +509,12 @@ function DocumentSession({
 				<RecordProperties>
 					<dt>{t("docs.file")}</dt>
 					<dd className="font-mono text-xs wrap-anywhere">{record.path}</dd>
+					{htmlMeta.map((entry) => (
+						<Fragment key={entry.name}>
+							<dt>{entry.name}</dt>
+							<dd className="wrap-anywhere">{entry.value}</dd>
+						</Fragment>
+					))}
 				</RecordProperties>
 			) : (
 				managedProperties
