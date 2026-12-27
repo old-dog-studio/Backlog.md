@@ -3,7 +3,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { resolveDocumentCapabilities } from "../../core/record-lifecycle";
 import type { Document, DocumentSelectorKind, DocumentUpdateInput } from "../../types";
-import { documentIdKey, documentKey, documentNotFoundMessage, isDocumentFileSelector } from "../../utils/document-id";
+import {
+	documentIdKey,
+	documentKey,
+	documentNotFoundMessage,
+	isDocumentFileSelector,
+	isHtmlDocumentPath,
+} from "../../utils/document-id";
 import { getDocumentSubPathFromRelativePath } from "../../utils/document-path";
 import { useBrowserAccess } from "../contexts/BrowserAccessContext";
 import { useI18n } from "../contexts/I18nContext";
@@ -17,6 +23,7 @@ import { documentUrlPath } from "../utils/urlHelpers";
 import type { MenuAction } from "./ActionsMenu";
 import AmbiguousIdNotice from "./AmbiguousIdNotice";
 import ChipInput from "./ChipInput";
+import HtmlEmbed from "./HtmlEmbed";
 import MarkdownEditor from "./MarkdownEditor";
 import MermaidMarkdown from "./MermaidMarkdown";
 import { EditorFailureNotice, useOpenInEditor } from "./OpenInEditor";
@@ -562,6 +569,8 @@ function DocumentSession({
 					label={t("docs.bodyLabel")}
 					placeholder={t("docs.bodyPlaceholder")}
 				/>
+			) : record?.path && isHtmlDocumentPath(record.path) ? (
+				<HtmlEmbed html={content} title={title} />
 			) : (
 				<div className="record-markdown task-markdown" data-color-mode={theme} data-record-prose>
 					{content.trim() ? (

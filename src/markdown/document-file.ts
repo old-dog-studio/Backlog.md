@@ -36,6 +36,17 @@ export function readMarkdownFile(body: string, path: string, frontmatterTitle: s
 	return { kind: "file", id: "", path, title, rawContent: body, createdDate: "" };
 }
 
+/** An HTML file is kept as it is. Its title is the page `<title>`, or else the file name. */
+export function readHtmlFile(html: string, path: string): MarkdownDocumentFile {
+	const filename = path.slice(path.lastIndexOf("/") + 1);
+	const pageTitle = html
+		.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
+		?.replace(/\s+/g, " ")
+		.trim();
+	const title = pageTitle || filename.replace(/\.html$/i, "") || filename;
+	return { kind: "file", id: "", path, title, rawContent: html, createdDate: "" };
+}
+
 function splitDocumentSource(source: string) {
 	const header = markdownHeader(source);
 	const bom = source.startsWith("\uFEFF") ? "\uFEFF" : "";

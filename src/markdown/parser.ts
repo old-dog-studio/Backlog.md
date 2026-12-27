@@ -11,11 +11,12 @@ import {
 	type WorkflowHistoryEntry,
 } from "../types/index.ts";
 import { parseSourceQuestion } from "../utils/decision-source-question.ts";
+import { isHtmlDocumentPath } from "../utils/document-id.ts";
 import { normalizeDueDate } from "../utils/due-date.ts";
 import { normalizePriorityValue } from "../utils/priority-config.ts";
 import { getTaskRevision } from "../utils/task-revision.ts";
 import { formatUtcTimestamp, parseStoredUtcDate } from "../utils/utc-timestamp.ts";
-import { DOCUMENT_EXCLUSION_FIELD, markdownHeader, readMarkdownFile } from "./document-file.ts";
+import { DOCUMENT_EXCLUSION_FIELD, markdownHeader, readHtmlFile, readMarkdownFile } from "./document-file.ts";
 import { normalizeYamlOpeningLine, parseFrontmatter, preprocessFrontmatter } from "./frontmatter.ts";
 import { getDecisionSections } from "./structured-sections.ts";
 import { taskWithDetails } from "./task-body.ts";
@@ -204,6 +205,7 @@ export function parseDecision(content: string): Decision {
 }
 
 export function parseDocument(content: string, path?: string): Document {
+	if (path !== undefined && isHtmlDocumentPath(path)) return readHtmlFile(content.replace(/^\uFEFF/, ""), path);
 	const header = path === undefined ? "" : markdownHeader(content);
 	if (path !== undefined && !header) {
 		return readMarkdownFile(content.replace(/^\uFEFF/, ""), path, "");

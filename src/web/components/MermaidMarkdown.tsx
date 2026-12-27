@@ -2,7 +2,6 @@ import type { fromMarkdown } from "mdast-util-from-markdown";
 import { type ComponentProps, type MouseEvent, useEffect, useMemo, useRef } from "react";
 import { Link, useHref } from "react-router-dom";
 import MarkdownPreview from "@uiw/react-markdown-preview";
-import { EmbedAwarePre } from "./HtmlEmbed";
 import { repeatedDocumentTitle } from "../../markdown/document-title.ts";
 import { useBrowserAccess } from "../contexts/BrowserAccessContext";
 import { useRecordLinkIndices, useTaskIdIndex } from "../contexts/TaskIdIndexContext";
@@ -144,7 +143,7 @@ function MarkdownHeading({ node: _node, "data-record-title": repeatedTitle, ...p
 	return <h1 {...props} />;
 }
 
-const MARKDOWN_COMPONENTS = { a: MarkdownLink, h1: MarkdownHeading, pre: EmbedAwarePre };
+const MARKDOWN_COMPONENTS = { a: MarkdownLink, h1: MarkdownHeading };
 
 export default function MermaidMarkdown({ source, theme = "light", omitLeadingTitle, sectionHeadings }: Props) {
 	const ref = useRef<HTMLDivElement | null>(null);

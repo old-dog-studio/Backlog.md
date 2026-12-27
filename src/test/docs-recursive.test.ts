@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { join } from "node:path";
 import { $ } from "bun";
 import { Core } from "../index.ts";
+import { RecordRefusedError } from "../utils/entity-id.ts";
 import { initializeTestProject, isWindows } from "./test-utils.ts";
 
 let TEST_DIR: string;
@@ -276,5 +277,28 @@ External content
 		const docs = await core.filesystem.listDocuments();
 		expect(docs.some((doc) => doc.id === "doc-99")).toBe(true);
 		expect((await core.createDocumentFromInput({ title: "Next document" })).id).toBe("doc-100");
+	});
+	it("lists an HTML file as a read-only document that is never adopted", async () => {
+		const core = new Core(TEST_DIR);
+		const docs = core.filesystem.docsDir;
+		await mkdir(join(docs, "estudos"), { recursive: true });
+		const html =
+			"<!doctype html>\n<html><head><title> Study\n of combat </title></head><body><h1>Body</h1></body></html>\n";
+		const file = join(docs, "estudos", "combate.html");
+		await writeFile(file, html);
+		await writeFile(join(docs, "estudos", "sem-titulo.html"), "<p>no title</p>");
+
+		const listed = await core.filesystem.listDocuments();
+		const study = listed.find((doc) => doc.path === "estudos/combate.html");
+		expect(study).toMatchObject({ kind: "file", title: "Study of combat", rawContent: html });
+		expect(listed.find((doc) => doc.path === "estudos/sem-titulo.html")?.title).toBe("sem-titulo");
+		expect((await core.getDocument("estudos/combate.html"))?.title).toBe("Study of combat");
+
+		expect((await core.previewDocumentAdoption()).files.map((entry) => entry.document.path)).toEqual([]);
+		await expect(core.adoptDocument("./estudos/combate.html")).rejects.toThrow(RecordRefusedError);
+		await expect(
+			core.updateDocumentFromInput({ id: "estudos/combate.html", content: "<p>x</p>" }, false),
+		).rejects.toThrow(RecordRefusedError);
+		expect(await readFile(file, "utf8")).toBe(html);
 	});
 });

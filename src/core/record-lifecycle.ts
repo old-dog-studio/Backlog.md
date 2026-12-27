@@ -10,6 +10,7 @@ import type {
 	LinkedDecisionSummary,
 } from "../types/index.ts";
 import { decisionIdKey, decisionIdsEqual } from "../utils/decision-id.ts";
+import { isHtmlDocumentPath } from "../utils/document-id.ts";
 import { normalizeDocumentSubPath } from "../utils/document-path.ts";
 import { RecordRefusedError } from "../utils/entity-id.ts";
 
@@ -85,10 +86,12 @@ export function resolveDocumentCapabilities(document: Document, readOnly = false
 		};
 	}
 	if (document.kind === "file") {
+		// An HTML page is read-only here: editing or adopting it would write Markdown front matter into it.
+		const markdown = !isHtmlDocumentPath(document.path);
 		return {
-			canEdit: true,
+			canEdit: markdown,
 			canEditMetadata: false,
-			canAdopt: true,
+			canAdopt: markdown,
 			canArchive: false,
 			canRestore: false,
 			canDelete: false,

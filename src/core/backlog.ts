@@ -71,6 +71,7 @@ import {
 	documentNotFoundMessage,
 	findDocumentBySelector,
 	isDocumentFileSelector,
+	isHtmlDocumentPath,
 	normalizeDocumentId,
 } from "../utils/document-id.ts";
 import { getDocumentSubPathFromRelativePath } from "../utils/document-path.ts";
@@ -563,6 +564,9 @@ function assertSectionInputsSafe(input: {
  * decision. The message is the answer for the caller, so every interface reports it as it is.
  */
 export { RecordRefusedError };
+
+const HTML_DOCUMENT_READ_ONLY =
+	"An HTML document is shown as it is and cannot be edited or given an ID here. Edit the file directly.";
 
 export class DocumentNotFoundError extends Error {}
 
@@ -5543,6 +5547,7 @@ export class Core {
 						if (existing.path === selector) return existing;
 						throw new RecordRefusedError(`Document ${existing.id} is already managed.`);
 					}
+					if (isHtmlDocumentPath(existing.path)) throw new RecordRefusedError(HTML_DOCUMENT_READ_ONLY);
 					const commit = await this.shouldAutoCommit(autoCommit);
 					const adoptedElsewhere = await existingAdoptions(this.fs, this.git, [existing.path]);
 					const id =
@@ -5669,6 +5674,7 @@ export class Core {
 		const input = normalizeValidatedDocumentUpdateChanges(rawInput);
 
 		if (existingDoc.kind === "file") {
+			if (isHtmlDocumentPath(existingDoc.path)) throw new RecordRefusedError(HTML_DOCUMENT_READ_ONLY);
 			if (
 				input.labels !== undefined ||
 				input.addLabels !== undefined ||

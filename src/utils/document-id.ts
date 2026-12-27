@@ -5,13 +5,18 @@ const DOCUMENT_PREFIX = "doc";
 
 type DocumentIdentity = { id: string };
 
-/** Plain Markdown files use the exact path printed by the document list. */
+/** Plain Markdown and HTML files use the exact path printed by the document list. */
 export function isDocumentFileSelector(selector: string): boolean {
 	return (
-		/\.md$/i.test(selector) &&
+		/\.(md|html)$/i.test(selector) &&
 		!selector.includes("\0") &&
 		selector.split("/").every((part) => part !== "" && part !== "." && part !== "..")
 	);
+}
+
+/** An HTML document is shown as a page in an isolated frame and has no ID, front matter or Markdown body. */
+export function isHtmlDocumentPath(path: string): boolean {
+	return /\.html$/i.test(path);
 }
 
 /** The bare ID or docs-relative path, as shown in a document list. */

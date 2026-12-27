@@ -5,7 +5,7 @@ import type { GitOperations } from "../git/operations.ts";
 import { captureRecordTips, GitRecordReader } from "../git/record-reader.ts";
 import { parseDocument } from "../markdown/parser.ts";
 import { EntityType, type MarkdownDocumentFile } from "../types/index.ts";
-import { documentIdKey } from "../utils/document-id.ts";
+import { documentIdKey, isHtmlDocumentPath } from "../utils/document-id.ts";
 import { RecordRefusedError } from "../utils/entity-id.ts";
 import { isWithin } from "../utils/path-within.ts";
 import { recordFolders } from "./record-ids.ts";
@@ -25,7 +25,7 @@ export async function planDocumentAdoption(fs: FileSystem): Promise<AdoptionPlan
 	const folder = await realpath(fs.docsDir);
 	const project = await realpath(fs.rootDir);
 	for (const doc of docs.sort((a, b) => (a.path ?? "").localeCompare(b.path ?? ""))) {
-		if (doc.kind !== "file") continue;
+		if (doc.kind !== "file" || isHtmlDocumentPath(doc.path)) continue;
 		const target = await realpath(fs.contentRecordFilePath("document", doc));
 		if (!isWithin(folder, target) || !isWithin(project, target)) continue;
 		const revision = createHash("sha256")
